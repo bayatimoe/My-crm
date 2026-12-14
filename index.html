@@ -3,129 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="My CRM">
 <title>My CRM</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{
-  --bg:#f8fafc; --surface:#ffffff; --surface-2:#f1f5f9; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
-  --primary:#4f46e5; --green:#059669; --red:#e11d48;
-}
-*,*::before,*::after{box-sizing:border-box}
-[hidden]{display:none !important}
-body{margin:0; font-family:-apple-system,sans-serif; background:var(--bg); color:var(--text); padding: 20px;}
-.app{max-width:400px; margin:0 auto;}
-#diag-bar { background: #333; color: #fff; padding: 10px; text-align: center; font-weight: bold; border-radius: 8px; margin-bottom: 20px; font-size:14px;}
-#diag-bar.ok { background: var(--green); }
-#diag-bar.err { background: var(--red); }
-.auth-box{background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:30px; text-align:center; box-shadow:0 10px 20px rgba(0,0,0,0.05);}
-.auth-box input{width:100%; padding:14px; border-radius:10px; border:1px solid var(--border); margin-bottom:10px; background:var(--surface-2); font-size:16px;}
-.btn{width:100%; padding:14px; border-radius:10px; border:none; background:var(--primary); color:#fff; font-weight:bold; margin-bottom:10px; cursor:pointer; font-size:16px;}
-.btn-ghost{background:transparent; color:var(--text); border:1px solid var(--border);}
+body { font-family: -apple-system, sans-serif; padding: 20px; background: #f8fafc; }
+.box { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 400px; margin: 0 auto; text-align: center; }
+input, button { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
+button { background: #4f46e5; color: white; border: none; font-weight: bold; cursor: pointer; }
+button:active { background: #4338ca; }
+#status { padding: 15px; border-radius: 8px; background: #333; color: white; font-weight: bold; margin-bottom: 20px; text-align: center; }
+.ok { background: #059669 !important; }
+.err { background: #e11d48 !important; }
 </style>
 </head>
 <body>
 
-<div class="app">
-  <!-- شريط الحالة -->
-  <div id="diag-bar">جاري التشغيل...</div>
+<!-- شريط الحالة المباشر -->
+<div id="status">جاري التشغيل...</div>
 
-  <!-- شاشة الدخول -->
-  <div id="authScreen">
-    <div class="auth-box">
-      <h2>My CRM</h2>
-      <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">Login to manage clients</p>
-      
-      <div id="loginForm">
-        <input type="email" id="auth-email" placeholder="Email">
-        <input type="password" id="auth-pass" placeholder="Password">
-        <button class="btn" onclick="login()">Login</button>
-        <button class="btn btn-ghost" onclick="switchForm('signup')">Create Account</button>
-      </div>
-
-      <div id="signupForm" hidden>
-        <input type="email" id="signup-email" placeholder="Email">
-        <input type="password" id="signup-pass" placeholder="Password">
-        <button class="btn" onclick="signup()">Sign Up</button>
-        <button class="btn btn-ghost" onclick="switchForm('login')">Back to Login</button>
-      </div>
-    </div>
-  </div>
-  
-  <div id="mainApp" hidden>
-    <h2>Welcome!</h2>
-    <button class="btn btn-ghost" onclick="logout()">Logout</button>
-  </div>
+<div class="box" id="appBox">
+  <h2>My CRM Login</h2>
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+  <button onclick="doLogin()">Login</button>
+  <button onclick="doSignup()" style="background:#64748b; margin-top:5px;">Sign Up</button>
 </div>
 
 <script>
-// 1. صائد الأخطاء (يظهر أي خطأ على الشاشة)
-window.onerror = function(msg, url, line, col, error) {
-  document.getElementById('diag-bar').className = 'err';
-  document.getElementById('diag-bar').textContent = "❌ خطأ: " + msg + " (سطر " + line + ")";
-  return false;
-};
+// 1. المفاتيح الخاصة بك
+const url = "https://bvsfdrdvpijvuikkozxzt.supabase.co";
+const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2c2ZkcmR2cGlqdnVpa2tveHp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODEyMzEsImV4cCI6MjExMjc1NzIzMX0.N1DiZb_JqrFHG5qt4yOAEV1Orb-XQGg_Lo_L7iVhd7g";
 
-// 2. المفاتيح الخاصة بك
-const SUPABASE_URL = "https://bvsfdrdvpijvuikkozxzt.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2c2ZkcmR2cGlqdnVpa2tveHp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODEyMzEsImV4cCI6MjExMjc1NzIzMX0.N1DiZb_JqrFHG5qt4yOAEV1Orb-XQGg_Lo_L7iVhd7g";
+let sb = null;
+const statusBar = document.getElementById('status');
 
-let supabase = null;
+// 2. دالة تحديث الشريط
+function updateStatus(text, isError) {
+  statusBar.textContent = text;
+  statusBar.className = isError ? 'err' : 'ok';
+  if(!isError) setTimeout(() => statusBar.style.display = 'none', 3000);
+}
 
-// 3. التشغيل
-function init() {
-  const bar = document.getElementById('diag-bar');
-  
+// 3. التشغيل المباشر (بدون انتظار)
+try {
   if (typeof window.supabase === 'undefined') {
-    bar.className = 'err';
-    bar.textContent = "❌ مكتبة Supabase لم يتم تحميلها. تأكد من الإنترنت.";
-    return;
+    updateStatus("❌ فشل تحميل مكتبة Supabase. تأكد من الإنترنت.", true);
+  } else {
+    sb = window.supabase.createClient(url, key);
+    updateStatus("✅ متصل بقاعدة البيانات بنجاح", false);
   }
+} catch (e) {
+  updateStatus("❌ خطأ: " + e.message, true);
+}
 
-  try {
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    bar.className = 'ok';
-    bar.textContent = "✅ تم الاتصال بنجاح";
-    setTimeout(() => bar.style.display = 'none', 3000);
-  } catch(e) {
-    bar.className = 'err';
-    bar.textContent = "❌ فشل الاتصال: " + e.message;
+// 4. دوال الدخول والتسجيل
+async function doLogin() {
+  if (!sb) return alert("لا يوجد اتصال بقاعدة البيانات!");
+  
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  
+  updateStatus("جاري تسجيل الدخول...", false);
+  
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  
+  if (error) {
+    updateStatus("❌ " + error.message, true);
+    alert("خطأ: " + error.message);
+  } else {
+    updateStatus("✅ تم تسجيل الدخول!", false);
+    document.getElementById('appBox').innerHTML = "<h2>مرحباً بك!</h2><p>لقد تم تسجيل الدخول بنجاح.</p>";
   }
 }
 
-function switchForm(type) {
-  document.getElementById('loginForm').hidden = (type !== 'login');
-  document.getElementById('signupForm').hidden = (type !== 'signup');
+async function doSignup() {
+  if (!sb) return alert("لا يوجد اتصال بقاعدة البيانات!");
+  
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  
+  updateStatus("جاري إنشاء الحساب...", false);
+  
+  const { data, error } = await sb.auth.signUp({ email, password });
+  
+  if (error) {
+    updateStatus("❌ " + error.message, true);
+    alert("خطأ: " + error.message);
+  } else {
+    updateStatus("✅ تم إنشاء الحساب! جرب تسجيل الدخول.", false);
+    alert("تم إنشاء الحساب! إذا طلب منك تفعيل الإيميل، يرجى مراجعة إعدادات Supabase وإيقاف Confirm Email.");
+  }
 }
-
-async function login() {
-  if(!supabase) return alert("لا يوجد اتصال");
-  const email = document.getElementById('auth-email').value;
-  const pass = document.getElementById('auth-pass').value;
-  const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
-  if (error) { alert("خطأ في الدخول: " + error.message); return; }
-  alert("تم تسجيل الدخول بنجاح! (هنا ننتقل للوحة التحكم لاحقاً)");
-}
-
-async function signup() {
-  if(!supabase) return alert("لا يوجد اتصال");
-  const email = document.getElementById('signup-email').value;
-  const pass = document.getElementById('signup-pass').value;
-  const { error } = await supabase.auth.signUp({ email, password: pass });
-  if (error) { alert("خطأ في إنشاء الحساب: " + error.message); return; }
-  alert("تم إنشاء الحساب بنجاح! سجل دخول الآن.");
-  switchForm('login');
-}
-
-async function logout() {
-  if(supabase) await supabase.auth.signOut();
-  alert("تم تسجيل الخروج");
-}
-
-// تشغيل السكربت بعد تحميل الصفحة
-window.addEventListener('DOMContentLoaded', init);
 </script>
+
 </body>
 </html>
