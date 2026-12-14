@@ -1,97 +1,63 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My CRM</title>
+<title>My CRM - Test</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body { font-family: -apple-system, sans-serif; padding: 20px; background: #f8fafc; }
 .box { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 400px; margin: 0 auto; text-align: center; }
-input, button { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
-button { background: #4f46e5; color: white; border: none; font-weight: bold; cursor: pointer; }
-button:active { background: #4338ca; }
-#status { padding: 15px; border-radius: 8px; background: #333; color: white; font-weight: bold; margin-bottom: 20px; text-align: center; }
+button { width: 100%; padding: 15px; margin-bottom: 10px; border-radius: 8px; border: none; font-weight: bold; font-size: 16px; color: white; background: #4f46e5; }
+#status { padding: 15px; border-radius: 8px; background: #333; color: white; font-weight: bold; margin-bottom: 20px; text-align: center; word-break: break-all; }
 .ok { background: #059669 !important; }
 .err { background: #e11d48 !important; }
 </style>
 </head>
 <body>
 
-<!-- شريط الحالة المباشر -->
-<div id="status">جاري التشغيل...</div>
+<div id="status">جاري فحص الاتصال المباشر...</div>
 
-<div class="box" id="appBox">
-  <h2>My CRM Login</h2>
-  <input type="email" id="email" placeholder="Email">
-  <input type="password" id="password" placeholder="Password">
-  <button onclick="doLogin()">Login</button>
-  <button onclick="doSignup()" style="background:#64748b; margin-top:5px;">Sign Up</button>
+<div class="box">
+  <h2>اختبار الشبكة</h2>
+  <p style="font-size:14px; color:#666;">هذا الزر يرسل طلب بسيط جداً للسيرفر لمعرفة سبب المشكلة.</p>
+  <button onclick="testFetch()">اضغط هنا للفحص</button>
 </div>
 
 <script>
-// 1. المفاتيح الخاصة بك
-const url = "https://bvsfdrdvpijvuikkozxzt.supabase.co";
+const url = "https://bvsfdrdvpijvuikkozxzt.supabase.co/rest/v1/";
 const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2c2ZkcmR2cGlqdnVpa2tveHp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODEyMzEsImV4cCI6MjExMjc1NzIzMX0.N1DiZb_JqrFHG5qt4yOAEV1Orb-XQGg_Lo_L7iVhd7g";
 
-let sb = null;
-const statusBar = document.getElementById('status');
-
-// 2. دالة تحديث الشريط
-function updateStatus(text, isError) {
-  statusBar.textContent = text;
-  statusBar.className = isError ? 'err' : 'ok';
-  if(!isError) setTimeout(() => statusBar.style.display = 'none', 3000);
+function setStatus(text, isError) {
+  const bar = document.getElementById('status');
+  bar.textContent = text;
+  bar.className = isError ? 'err' : 'ok';
 }
 
-// 3. التشغيل المباشر (بدون انتظار)
-try {
-  if (typeof window.supabase === 'undefined') {
-    updateStatus("❌ فشل تحميل مكتبة Supabase. تأكد من الإنترنت.", true);
-  } else {
-    sb = window.supabase.createClient(url, key);
-    updateStatus("✅ متصل بقاعدة البيانات بنجاح", false);
-  }
-} catch (e) {
-  updateStatus("❌ خطأ: " + e.message, true);
-}
-
-// 4. دوال الدخول والتسجيل
-async function doLogin() {
-  if (!sb) return alert("لا يوجد اتصال بقاعدة البيانات!");
+async function testFetch() {
+  setStatus("جاري الاتصال...", false);
   
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  
-  updateStatus("جاري تسجيل الدخول...", false);
-  
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  
-  if (error) {
-    updateStatus("❌ " + error.message, true);
-    alert("خطأ: " + error.message);
-  } else {
-    updateStatus("✅ تم تسجيل الدخول!", false);
-    document.getElementById('appBox').innerHTML = "<h2>مرحباً بك!</h2><p>لقد تم تسجيل الدخول بنجاح.</p>";
-  }
-}
-
-async function doSignup() {
-  if (!sb) return alert("لا يوجد اتصال بقاعدة البيانات!");
-  
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  
-  updateStatus("جاري إنشاء الحساب...", false);
-  
-  const { data, error } = await sb.auth.signUp({ email, password });
-  
-  if (error) {
-    updateStatus("❌ " + error.message, true);
-    alert("خطأ: " + error.message);
-  } else {
-    updateStatus("✅ تم إنشاء الحساب! جرب تسجيل الدخول.", false);
-    alert("تم إنشاء الحساب! إذا طلب منك تفعيل الإيميل، يرجى مراجعة إعدادات Supabase وإيقاف Confirm Email.");
+  try {
+    // محاولة اتصال مباشرة بدون مكتبة Supabase
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'apikey': key,
+        'Authorization': 'Bearer ' + key
+      }
+    });
+    
+    // إذا وصلنا هنا، معناه الاتصال نجح
+    if (response.ok || response.status === 404 || response.status === 400) {
+        setStatus("✅ الاتصال بالسيرفر ناجح! (كود: " + response.status + ")", false);
+    } else {
+        setStatus("⚠️ السيرفر رد بكود: " + response.status, true);
+    }
+    
+  } catch (error) {
+    // إذا فشل الاتصال، راح نطبع الخطأ الحقيقي
+    setStatus("❌ فشل الاتصال: " + error.message, true);
+    console.error(error);
   }
 }
 </script>
